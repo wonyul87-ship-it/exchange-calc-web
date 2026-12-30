@@ -1,43 +1,209 @@
-/* 모달 등장 애니메이션 */ @keyframes modalIn { from { opacity: 0; transform: translateY(16px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } } .animate-modal { animation: modalIn 0.22s ease-out forwards; } /* 가로 스크롤바 숨김 */ .no-scrollbar::-webkit-scrollbar { display: none; } .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; } ✨ 광고 제거
-+ 다른 나라
- 오늘의 지출에 추가  구글 렌즈로 찍기 PRO
-✨
-찍고 바로 환율 PRO
-광고 제거 · 구글 렌즈 · 전 세계 환율
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>환율 & 가격 스캐너</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-modal { animation: modalIn 0.2s ease-out; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-4 sm:p-6">
+  <main class="max-w-3xl mx-auto space-y-5">
+    <header class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
+      <div>
+        <h1 class="text-xl font-bold">환율 &amp; 가격 스캐너</h1>
+        <p class="text-xs text-slate-400">15개국 기준 환산 · 로컬 저장 지원</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="proToggleBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-400/30 text-sm font-medium">
+          PRO 체험: <span id="proStatus">OFF</span>
+        </button>
+        <button id="resetBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm">
+          초기화
+        </button>
+      </div>
+    </header>
 
-✕
-✓ 하단 배너 광고 영구 제거
-✓ 구글 렌즈 스마트 스캔 (여러 가격표 한 번에 인식)
-✓ 전 세계 모든 나라 환율 (15개국 지원 및 검색)
-✓ 오프라인 환율 저장 & 여행 가계부 자동 기록
-평생 소장 (1회 결제) 2,900원
-프리미엄 무료 체험 켜기
-* 실제 결제가 이루어지지 않는 체험 토글입니다.
+    <section class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <label for="countrySelect" class="block text-sm font-semibold text-slate-200">나라 선택 (15개국)</label>
+        <input id="countrySearch" type="text" placeholder="국가명 또는 통화 코드 검색" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm outline-none focus:border-sky-400" />
+        <select id="countrySelect" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm outline-none focus:border-sky-400"></select>
+        <div class="flex items-center gap-2 text-xs text-slate-400">
+          <span>1단위 환율(KRW):</span>
+          <input id="rateInput" type="number" step="0.01" class="w-28 px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-slate-100" />
+        </div>
+      </div>
 
-나라 선택 (15개국)
-국가명 또는 통화 코드로 검색하세요
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <label for="priceInput" class="block text-sm font-semibold text-slate-200">현지 가격 입력</label>
+        <input id="priceInput" type="number" step="any" placeholder="예: 1200" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-lg font-semibold outline-none focus:border-sky-400" />
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="text-xs text-slate-400">예상 원화(KRW)</div>
+          <div id="krwOutput" class="text-2xl font-bold text-sky-400">₩0</div>
+        </div>
+        <div class="flex gap-2">
+          <input id="memoInput" type="text" placeholder="항목 메모 (예: 쌀국수)" class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm outline-none" />
+          <button id="addItemBtn" type="button" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm">
+            추가
+          </button>
+        </div>
+      </div>
+    </section>
 
-✕
-예: 유럽, EUR, 대만, 스위스...
-구글 렌즈 스마트 스캔
-✕
-🇯🇵 일본 영수증·가격표 자동 인식 중...
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-slate-200">기록된 항목</h2>
+        <span id="totalKrw" class="text-sm font-bold text-emerald-400">합계: ₩0</span>
+      </div>
+      <ul id="historyList" class="divide-y divide-slate-800 text-sm"></ul>
+    </section>
+  </main>
 
-인식된 항목 한 번에 지출 추가
-* 카메라 프레임 내 다중 가격표 자동 인식 데모입니다.
+  <script>
+    const COUNTRIES = [
+      { code: 'USD', name: '미국', rate: 1450 },
+      { code: 'JPY', name: '일본', rate: 9.5 },
+      { code: 'EUR', name: '유럽연합', rate: 1560 },
+      { code: 'CNY', name: '중국', rate: 200 },
+      { code: 'THB', name: '태국', rate: 42 },
+      { code: 'VND', name: '베트남', rate: 0.057 },
+      { code: 'TWD', name: '대만', rate: 45 },
+      { code: 'GBP', name: '영국', rate: 1840 },
+      { code: 'SGD', name: '싱가포르', rate: 1080 },
+      { code: 'AUD', name: '호주', rate: 960 },
+      { code: 'CAD', name: '캐나다', rate: 1040 },
+      { code: 'HKD', name: '홍콩', rate: 186 },
+      { code: 'PHP', name: '필리핀', rate: 25 },
+      { code: 'MYR', name: '말레이시아', rate: 325 },
+      { code: 'CHF', name: '스위스', rate: 1640 }
+    ];
 
-// localStorage 키 const STORAGE_KEYS = { rates: 'snaprate_custom_rates_v2', expenses: 'snaprate_expenses_v2', budget: 'snaprate_daily_budget_v2', currency: 'snaprate_selected_currency_v2', premium: 'snaprate_premium_unlocked_v2', }; // 기본 국가별 통화 정보 (총 15개국) const DEFAULT_CURRENCIES = { JPY: { code: 'JPY', name: '일본', flag: '🇯🇵', symbol: '¥', unitName: '엔', unitScale: 100, rate: 9.2, cheapMax: 4500, normalMax: 13000 }, VND: { code: 'VND', name: '베트남', flag: '🇻🇳', symbol: '₫', unitName: '동', unitScale: 100, rate: 0.055, cheapMax: 4000, normalMax: 10000 }, THB: { code: 'THB', name: '태국', flag: '🇹🇭', symbol: '฿', unitName: '바트', unitScale: 1, rate: 40, cheapMax: 4500, normalMax: 12000 }, USD: { code: 'USD', name: '미국', flag: '🇺🇸', symbol: '$', unitName: '달러', unitScale: 1, rate: 1380, cheapMax: 7000, normalMax: 18000 }, EUR: { code: 'EUR', name: '유럽', flag: '🇪🇺', symbol: '€', unitName: '유로', unitScale: 1, rate: 1500, cheapMax: 7000, normalMax: 18000 }, TWD: { code: 'TWD', name: '대만', flag: '🇹🇼', symbol: 'NT$', unitName: '달러', unitScale: 1, rate: 43, cheapMax: 4500, normalMax: 12000 }, GBP: { code: 'GBP', name: '영국', flag: '🇬🇧', symbol: '£', unitName: '파운드', unitScale: 1, rate: 1750, cheapMax: 8000, normalMax: 20000 }, CNY: { code: 'CNY', name: '중국', flag: '🇨🇳', symbol: '¥', unitName: '위안', unitScale: 1, rate: 192, cheapMax: 4500, normalMax: 12000 }, PHP: { code: 'PHP', name: '필리핀', flag: '🇵🇭', symbol: '₱', unitName: '페소', unitScale: 1, rate: 24, cheapMax: 4000, normalMax: 10000 }, AUD: { code: 'AUD', name: '호주', flag: '🇦🇺', symbol: 'A$', unitName: '달러', unitScale: 1, rate: 900, cheapMax: 7000, normalMax: 18000 }, CAD: { code: 'CAD', name: '캐나다', flag: '🇨🇦', symbol: 'C$', unitName: '달러', unitScale: 1, rate: 1000, cheapMax: 7000, normalMax: 18000 }, SGD: { code: 'SGD', name: '싱가포르', flag: '🇸🇬', symbol: 'S$', unitName: '달러', unitScale: 1, rate: 1030, cheapMax: 6500, normalMax: 16000 }, MYR: { code: 'MYR', name: '말레이시아', flag: '🇲🇾', symbol: 'RM', unitName: '링깃', unitScale: 1, rate: 310, cheapMax: 4500, normalMax: 12000 }, IDR: { code: 'IDR', name: '인도네시아', flag: '🇮🇩', symbol: 'Rp', unitName: '루피아', unitScale: 100, rate: 0.088, cheapMax: 4000, normalMax: 10000 }, CHF: { code: 'CHF', name: '스위스', flag: '🇨🇭', symbol: 'CHF ', unitName: '프랑', unitScale: 1, rate: 1580, cheapMax: 9000, normalMax: 24000 }, }; // 국가별 예시 가격표 프리셋 (현재 선택 국가에 맞춰 표시 + 구글 렌즈 스캔 데이터로 활용) const COUNTRY_PRESETS = { JPY: [{ label: '삼각김밥', price: 160 }, { label: '라멘', price: 1100 }, { label: '기념품', price: 2200 }], VND: [{ label: '반미 샌드위치', price: 30000 }, { label: '쌀국수', price: 65000 }, { label: '코코넛 커피', price: 55000 }], THB: [{ label: '팟타이', price: 120 }, { label: '망고 스티키 라이스', price: 100 }, { label: '타이 마사지', price: 350 }], USD: [{ label: '아이스 아메리카노', price: 5.5 }, { label: '수제버거 세트', price: 18 }, { label: '기념품 티셔츠', price: 28 }], EUR: [{ label: '에스프레소', price: 2.5 }, { label: '크루아상 샌드위치', price: 7.5 }, { label: '미술관 입장권', price: 22 }], TWD: [{ label: '흑당 버블티', price: 65 }, { label: '우육면', price: 180 }, { label: '펑리수 박스', price: 420 }], GBP: [{ label: '플랫 화이트', price: 4.2 }, { label: '피시 앤 칩스', price: 16.5 }, { label: '지하철 1일권', price: 8.5 }], CNY: [{ label: '밀크티', price: 18 }, { label: '딤섬 세트', price: 68 }, { label: '마라탕', price: 45 }], PHP: [{ label: '할로할로', price: 130 }, { label: '치킨라이스', price: 190 }, { label: '망고 쉐이크', price: 110 }], AUD: [{ label: '롱블랙 커피', price: 5 }, { label: '미트파이', price: 7.5 }, { label: '브런치 플레이트', price: 24 }], CAD: [{ label: '팀홀튼 커피', price: 3.5 }, { label: '푸틴', price: 12 }, { label: '메이플 시럽', price: 19 }], SGD: [{ label: '카야 토스트 세트', price: 6.8 }, { label: '치킨라이스', price: 6 }, { label: '칠리 크랩(1인)', price: 48 }], MYR: [{ label: '나시르막', price: 12 }, { label: '테타릭', price: 5 }, { label: '사테 꼬치 세트', price: 24 }], IDR: [{ label: '나시고랭', price: 45000 }, { label: '발리 커피', price: 32000 }, { label: '빈땅 맥주', price: 35000 }], CHF: [{ label: '초콜릿 바', price: 4.5 }, { label: '샌드위치', price: 11 }, { label: '치즈 퐁듀', price: 32 }], }; // 상태 변수 let currencies = JSON.parse(JSON.stringify(DEFAULT_CURRENCIES)); let selectedCurrency = 'JPY'; let currentLocalPrice = 160; let currentItemName = '삼각김밥'; let expenses = []; let dailyBudget = 100000; let isPremium = false; // DOM 참조 const currencyTabsEl = document.getElementById('currencyTabs'); const openCountryModalBtnEl = document.getElementById('openCountryModalBtn'); const countryModalEl = document.getElementById('countryModal'); const closeCountryModalBtnEl = document.getElementById('closeCountryModalBtn'); const countrySearchInputEl = document.getElementById('countrySearchInput'); const countryModalListEl = document.getElementById('countryModalList'); const rateBadgeEl = document.getElementById('rateBadge'); const openPremiumBtnEl = document.getElementById('openPremiumBtn'); const openPremiumBtnTextEl = document.getElementById('openPremiumBtnText'); const premiumModalEl = document.getElementById('premiumModal'); const closePremiumModalBtnEl = document.getElementById('closePremiumModalBtn'); const mockSubscribeBtnEl = document.getElementById('mockSubscribeBtn'); const openLensBtnEl = document.getElementById('openLensBtn'); const openLensBtnTextEl = document.getElementById('openLensBtnText'); const lensLockBadgeEl = document.getElementById('lensLockBadge'); const lensOverlayEl = document.getElementById('lensOverlay'); const closeLensOverlayBtnEl = document.getElementById('closeLensOverlayBtn'); const lensCountryLabelEl = document.getElementById('lensCountryLabel'); const lensDetectedItemsEl = document.getElementById('lensDetectedItems'); const lensAddAllBtnEl = document.getElementById('lensAddAllBtn'); const adFooterEl = document.getElementById('adFooter'); const mockAdBtnEl = document.getElementById('mockAdBtn'); const toastEl = document.getElementById('toast'); const savedBudget = localStorage.getItem(STORAGE_KEYS.budget); if (savedBudget && Number(savedBudget) > 0) { dailyBudget = Number(savedBudget); } const savedCurrency = localStorage.getItem(STORAGE_KEYS.currency); if (savedCurrency && currencies[savedCurrency]) { selectedCurrency = savedCurrency; } const savedPremium = localStorage.getItem(STORAGE_KEYS.premium); if (savedPremium === 'true') { isPremium = true; } } catch (e) { // 스토리지 오류 시 기본값 사용 } } // localStorage 저장 function saveCurrency() { try { localStorage.setItem(STORAGE_KEYS.currency, selectedCurrency); } catch (e) {} } function savePremium() { try { localStorage.setItem(STORAGE_KEYS.premium, String(isPremium)); } catch (e) {} } function saveRates() { // UI 렌더링 function renderPremiumUI() { if (isPremium) { adFooterEl.classList.add('hidden'); openPremiumBtnTextEl.textContent = 'PRO 사용 중'; openPremiumBtnEl.className = 'inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-200 px-2.5 py-1.5 rounded-full transition active:scale-95 whitespace-nowrap'; lensLockBadgeEl.textContent = 'ON'; lensLockBadgeEl.className = 'text-[10px] font-bold bg-emerald-400 text-slate-950 px-1.5 py-0.5 rounded-full'; openLensBtnTextEl.textContent = '구글 렌즈로 찍기 (활성화)'; mockSubscribeBtnEl.textContent = '프리미엄 체험 끄기 (무료 버전)'; } else { adFooterEl.classList.remove('hidden'); openPremiumBtnTextEl.textContent = '광고 제거'; openPremiumBtnEl.className = 'inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 border border-amber-200 px-2.5 py-1.5 rounded-full transition active:scale-95 whitespace-nowrap'; lensLockBadgeEl.textContent = 'PRO'; lensLockBadgeEl.className = 'text-[10px] font-bold bg-amber-400 text-slate-950 px-1.5 py-0.5 rounded-full'; openLensBtnTextEl.textContent = '구글 렌즈로 찍기'; mockSubscribeBtnEl.textContent = '프리미엄 무료 체험 켜기'; } } function renderCurrencyTabs() { currencyTabsEl.innerHTML = ''; Object.values(currencies).forEach((curr) => { const isActive = curr.code === selectedCurrency; const btn = document.createElement('button'); btn.type = 'button'; btn.className = `shrink-0 py-1.5 px-2.5 rounded-xl text-[11px] font-bold transition flex items-center gap-1 whitespace-nowrap ${ isActive ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }`; btn.innerHTML = `${curr.flag}${curr.name}`; btn.addEventListener('click', () => { selectCurrency(curr.code); }); currencyTabsEl.appendChild(btn); if (isActive) { btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } }); } function selectCurrency(code) { if (!currencies[code]) return; selectedCurrency = code; saveCurrency(); const firstPreset = (COUNTRY_PRESETS[code] || [])[0]; if (firstPreset) { currentLocalPrice = firstPreset.price; currentItemName = firstPreset.label; manualPriceInputEl.value = firstPreset.price; itemNameInputEl.value = firstPreset.label; } syncRateEditInput(); renderCurrencyTabs(); renderPresets(); updateConverterUI(); } function renderCountryModalList(query = '') { const keyword = query.trim().toLowerCase(); countryModalListEl.innerHTML = ''; const filtered = Object.values(currencies).filter((c) => { return ( c.name.toLowerCase().includes(keyword) || c.code.toLowerCase().includes(keyword) || c.unitName.toLowerCase().includes(keyword) ); }); if (filtered.length === 0) { countryModalListEl.innerHTML = '
-검색 결과가 없어요.
+    const STORAGE_KEY = 'exchange_scanner_state_v1';
+    const state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
+      code: 'JPY',
+      rates: Object.fromEntries(COUNTRIES.map(c => [c.code, c.rate])),
+      pro: false,
+      items: []
+    };
 
-'; return; } filtered.forEach((curr) => { const isActive = curr.code === selectedCurrency; const btn = document.createElement('button'); btn.type = 'button'; btn.className = `w-full flex items-center justify-between px-3 py-2.5 rounded-2xl border text-left transition ${ isActive ? 'bg-blue-50 border-blue-300 text-blue-900' : 'bg-slate-50 hover:bg-slate-100 border-slate-100 text-slate-800' }`; btn.innerHTML = `
-${curr.flag}
-${curr.name} (${curr.code})
+    const countrySearch = document.getElementById('countrySearch');
+    const countrySelect = document.getElementById('countrySelect');
+    const rateInput = document.getElementById('rateInput');
+    const priceInput = document.getElementById('priceInput');
+    const memoInput = document.getElementById('memoInput');
+    const krwOutput = document.getElementById('krwOutput');
+    const historyList = document.getElementById('historyList');
+    const totalKrw = document.getElementById('totalKrw');
+    const proStatus = document.getElementById('proStatus');
 
-${getRateLabel(curr)}
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
 
-${isActive ? '선택됨' : ''} `; btn.addEventListener('click', () => { selectCurrency(curr.code); countryModalEl.classList.add('hidden'); showToast(`${curr.flag} ${curr.name}(${curr.code}) 환율로 전환했어요!`); }); countryModalListEl.appendChild(btn); }); } function syncRateEditInput() { const curr = currencies[selectedCurrency]; rateEditUnitLabelEl.textContent = `${curr.unitScale}${curr.unitName} 당`; const scaled = curr.rate * curr.unitScale; rateEditInputEl.value = Number(scaled.toFixed(2)); } function renderPresets() { presetListEl.innerHTML = ''; const list = COUNTRY_PRESETS[selectedCurrency] || []; list.forEach((preset) => { const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'px-3 py-2 rounded-2xl bg-slate-100 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 border border-transparent text-xs font-semibold text-slate-700 active:scale-95 transition'; btn.textContent = `${preset.label} ${formatLocalPrice(selectedCurrency, preset.price)}`; btn.addEventListener('click', () => { currentLocalPrice = preset.price; currentItemName = preset.label; manualPriceInputEl.value = preset.price; itemNameInputEl.value = preset.label; detectedLabelEl.textContent = '예시 가격표 인식 완료'; updateConverterUI(); }); presetListEl.appendChild(btn); }); } function renderLensOverlayItems() { const curr = currencies[selectedCurrency]; const list = COUNTRY_PRESETS[selectedCurrency] || []; lensCountryLabelEl.textContent = `${curr.flag} ${curr.name} 사진에서 ${list.length}개 가격표를 찾았어요`; lensDetectedItemsEl.innerHTML = ''; list.forEach((item) => { const krw = convertToKrw(selectedCurrency, item.price); const row = document.createElement('div'); row.className = 'flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2'; row.innerHTML = `
-${item.label}
+    function renderCountries(filter = '') {
+      const q = filter.trim().toLowerCase();
+      const filtered = COUNTRIES.filter(c =>
+        c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q)
+      );
+      countrySelect.innerHTML = filtered.map(c =>
+        `<option value="${c.code}" ${c.code === state.code ? 'selected' : ''}>${c.name} (${c.code})</option>`
+      ).join('');
+      if (filtered.length && !filtered.some(c => c.code === state.code)) {
+        state.code = filtered[0].code;
+      }
+      rateInput.value = state.rates[state.code] ?? 1;
+    }
 
-${formatLocalPrice(selectedCurrency, item.price)}
+    function renderCalc() {
+      const rate = Number(state.rates[state.code] || 0);
+      const price = Number(priceInput.value || 0);
+      krwOutput.textContent = '₩' + Math.round(price * rate).toLocaleString('ko-KR');
+      proStatus.textContent = state.pro ? 'ON' : 'OFF';
+    }
 
-${krw.toLocaleString('ko-KR')}원 `; lensDetectedItemsEl.appendChild(row); }); } // 이벤트 리스너: 국가 검색 모달 openCountryModalBtnEl.addEventListener('click', () => { countrySearchInputEl.value = ''; renderCountryModalList(''); countryModalEl.classList.remove('hidden'); countrySearchInputEl.focus(); }); closeCountryModalBtnEl.addEventListener('click', () => { countryModalEl.classList.add('hidden'); }); countryModalEl.addEventListener('click', (e) => { if (e.target === countryModalEl) { countryModalEl.classList.add('hidden'); } }); countrySearchInputEl.addEventListener('input', (e) => { renderCountryModalList(e.target.value); }); // 이벤트 리스너: 프리미엄 모달 & 구글 렌즈 오버레이 openPremiumBtnEl.addEventListener('click', () => { premiumModalEl.classList.remove('hidden'); }); closePremiumModalBtnEl.addEventListener('click', () => { premiumModalEl.classList.add('hidden'); }); premiumModalEl.addEventListener('click', (e) => { if (e.target === premiumModalEl) { premiumModalEl.classList.add('hidden'); } }); mockSubscribeBtnEl.addEventListener('click', () => { isPremium = !isPremium; savePremium(); renderPremiumUI(); premiumModalEl.classList.add('hidden'); showToast( isPremium ? 'PRO 체험이 켜졌어요! 광고 제거 + 구글 렌즈가 열렸습니다.' : '무료 버전으로 전환했어요.' ); }); openLensBtnEl.addEventListener('click', () => { if (!isPremium) { premiumModalEl.classList.remove('hidden'); showToast('구글 렌즈 스마트 스캔은 PRO 기능이에요!'); return; } renderLensOverlayItems(); lensOverlayEl.classList.remove('hidden'); }); closeLensOverlayBtnEl.addEventListener('click', () => { lensOverlayEl.classList.add('hidden'); }); lensOverlayEl.addEventListener('click', (e) => { if (e.target === lensOverlayEl) { lensOverlayEl.classList.add('hidden'); } }); lensAddAllBtnEl.addEventListener('click', () => { const list = COUNTRY_PRESETS[selectedCurrency] || []; if (list.length === 0) return; const now = new Date(); const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`; list.forEach((item, idx) => { expenses.unshift({ id: Date.now() + idx, name: `[렌즈] ${item.label}`, currency: selectedCurrency, localPrice: item.price, krw: convertToKrw(selectedCurrency, item.price), time: timeStr, }); }); saveExpenses(); renderBudgetAndExpenses(); lensOverlayEl.classList.add('hidden'); showToast(`구글 렌즈로 ${list.length}개 항목을 한 번에 추가했어요!`); }); mockAdBtnEl.addEventListener('click', () => { showToast('스폰서 광고 영역 (실제 제휴 링크 연결)'); }); // 초기화 function init() { loadFromStorage(); const initialPreset = (COUNTRY_PRESETS[selectedCurrency] || [{ label: '', price: 100 }])[0]; currentLocalPrice = initialPreset.price; currentItemName = initialPreset.label; manualPriceInputEl.value = currentLocalPrice; itemNameInputEl.value = currentItemName; syncRateEditInput(); renderPremiumUI(); renderCurrencyTabs(); renderPresets(); updateConverterUI(); renderBudgetAndExpenses(); } init();
+    function renderHistory() {
+      if (!state.items.length) {
+        historyList.innerHTML = '<li class="py-4 text-slate-500 text-center">아직 추가된 항목이 없어요.</li>';
+        totalKrw.textContent = '합계: ₩0';
+        return;
+      }
+      let sum = 0;
+      historyList.innerHTML = state.items.map((item, idx) => {
+        sum += item.krw;
+        return `<li class="py-2.5 flex items-center justify-between gap-2">
+          <div>
+            <span class="font-medium">${item.memo || item.code}</span>
+            <span class="text-xs text-slate-400 ml-2">${item.price} ${item.code}</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-sky-300 font-semibold">₩${item.krw.toLocaleString('ko-KR')}</span>
+            <button data-idx="${idx}" class="del-btn text-xs text-rose-400 hover:underline">삭제</button>
+          </div>
+        </li>`;
+      }).join('');
+      totalKrw.textContent = '합계: ₩' + Math.round(sum).toLocaleString('ko-KR');
+    }
+
+    countrySearch.addEventListener('input', () => renderCountries(countrySearch.value));
+    countrySelect.addEventListener('change', () => {
+      state.code = countrySelect.value;
+      rateInput.value = state.rates[state.code] ?? 1;
+      save();
+      renderCalc();
+    });
+    rateInput.addEventListener('input', () => {
+      state.rates[state.code] = Number(rateInput.value || 0);
+      save();
+      renderCalc();
+    });
+    priceInput.addEventListener('input', renderCalc);
+
+    document.getElementById('addItemBtn').addEventListener('click', () => {
+      const price = Number(priceInput.value || 0);
+      const rate = Number(state.rates[state.code] || 0);
+      if (!price || !rate) return;
+      state.items.unshift({
+        code: state.code,
+        price,
+        krw: Math.round(price * rate),
+        memo: memoInput.value.trim()
+      });
+      memoInput.value = '';
+      save();
+      renderHistory();
+    });
+
+    historyList.addEventListener('click', (e) => {
+      const btn = e.target.closest('.del-btn');
+      if (!btn) return;
+      state.items.splice(Number(btn.dataset.idx), 1);
+      save();
+      renderHistory();
+    });
+
+    document.getElementById('proToggleBtn').addEventListener('click', () => {
+      state.pro = !state.pro;
+      save();
+      renderCalc();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    });
+
+    renderCountries();
+    renderCalc();
+    renderHistory();
+  </script>
+</body>
+</html>
